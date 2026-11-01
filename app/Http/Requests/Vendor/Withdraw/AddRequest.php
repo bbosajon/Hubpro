@@ -4,6 +4,7 @@ namespace App\Http\Requests\Vendor\Withdraw;
 
 use App\Contracts\AuctionAccountSummaryProvider;
 use App\Http\Requests\BaseRequest;
+use App\Services\PaymentMethods\AirtelMoneyClient;
 use App\Services\New\VendorWalletService;
 use App\Services\New\WithdrawalMethodService;
 use Illuminate\Database\Eloquent\Model;
@@ -52,6 +53,20 @@ class AddRequest extends BaseRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->payableWithdrawalMethod()?->method_name !== 'Airtel Money Uganda') {
+                    return;
+                }
+
+                $phone = $this->input('method_info.phone');
+                if (! is_string($phone) || AirtelMoneyClient::normalizeUgandaMsisdn($phone) === null) {
+                    $validator->errors()->add('method_info.phone', translate('Enter a valid Uganda Airtel Money phone number.'));
+                }
+            },
             function (Validator $validator): void {
                 if ($validator->errors()->has('withdraw_method')) {
                     return;
