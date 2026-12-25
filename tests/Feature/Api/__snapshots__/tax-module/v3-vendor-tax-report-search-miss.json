@@ -1,0 +1,13 @@
+{
+    "status": 200,
+    "body": {
+        "total_tax": 0,
+        "total_orders": 0,
+        "total_order_amount": 0,
+        "total_size": 0,
+        "limit": "2",
+        "offset": "1",
+        "type_wise_taxes_list": [],
+        "order_transactions": []
+    }
+}

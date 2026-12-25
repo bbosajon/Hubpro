@@ -1,0 +1,15 @@
+{
+    "status": 403,
+    "body": {
+        "errors": [
+            {
+                "code": "limit",
+                "message": "The limit must be a number."
+            },
+            {
+                "code": "offset",
+                "message": "The offset must be a number."
+            }
+        ]
+    }
+}

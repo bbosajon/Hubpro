@@ -1,0 +1,246 @@
+<?php
+
+namespace App\Http\Controllers\Vendor\POS;
+
+use App\Http\Requests\Shared\Pos\Cart\AddRequest;
+use App\Http\Requests\Shared\Pos\Cart\QuantityUpdateRequest;
+use App\Http\Requests\Shared\Pos\Cart\RemoveRequest;
+use App\Http\Requests\Shared\Pos\Cart\VariantPriceRequest;
+use App\Http\Requests\Shared\Pos\HoldOrder\ResumeRequest;
+use App\Services\New\ColorService;
+use App\Services\New\CustomerService;
+use App\Services\New\Pos\PosCartService;
+use App\Services\New\Pos\PosHoldOrderService;
+use App\Services\New\ProductRetailService;
+use Devrabiul\ToastMagic\Facades\ToastMagic;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class CartController extends PosBaseController
+{
+    public function __construct(
+        ProductRetailService $retailProductService,
+        CustomerService $customerService,
+        PosHoldOrderService $posHoldOrderService,
+        private readonly ColorService $colorService,
+    ) {
+        parent::__construct(retailProductService: $retailProductService, customerService: $customerService, posHoldOrderService: $posHoldOrderService);
+    }
+
+    public function index(?Request $request, ?string $type = null): View|Collection|LengthAwarePaginator|null|callable|RedirectResponse {}
+
+    public function getVariantPrice(VariantPriceRequest $request): JsonResponse
+    {
+        $product = $this->findVendorProduct(id: $request['id'], relations: ['digitalVariation', 'clearanceSale' => fn ($query) => $query->active()]);
+        abort_if($product === null, 404);
+        $colorName = $this->colorService->findBy(params: ['code' => $request['color']])->name ?? null;
+
+        return response()->json($this->posHoldOrderService->getVariantData(input: $request->all(), product: $product, colorName: $colorName));
+    }
+
+    public function updateQuantity(QuantityUpdateRequest $request): JsonResponse
+    {
+        $cartId = $this->posHoldOrderService->getCurrentCartId();
+        $product = $this->findVendorProduct(id: $request['key'], relations: ['clearanceSale' => fn ($query) => $query->active()]);
+        abort_if($product === null, 404);
+        $remainingStock = $this->posHoldOrderService->updateLineQuantity(
+            productId: (int) $request['key'],
+            variant: $request['variant'],
+            quantity: (int) $request['quantity'],
+            product: $product,
+        );
+        $isStockShort = $product['product_type'] == PosCartService::PRODUCT_TYPE_PHYSICAL && $remainingStock < 0;
+        $adjustments = $isStockShort ? [] : $this->posHoldOrderService->refreshCartAdjustments(cartId: $cartId);
+        $cartItems = $this->getCartSummary(cartId: $cartId);
+        if ($isStockShort) {
+            return response()->json([
+                'qty' => $remainingStock,
+                'productType' => $product['product_type'],
+                'productCounts' => $this->posHoldOrderService->getProductCounts(),
+                'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+            ]);
+        }
+
+        return response()->json([
+            'quantityUpdate' => 1,
+            'productCounts' => $this->posHoldOrderService->getProductCounts(),
+            'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+            'adjustmentNotices' => $this->adjustmentNoticeMessages(adjustments: $adjustments),
+        ]);
+    }
+
+    public function addToCart(AddRequest $request): JsonResponse
+    {
+        $variations = [];
+        $cartId = $this->posHoldOrderService->getCurrentCartId();
+        $product = $this->findVendorProduct(id: $request['id'], relations: ['digitalVariation', 'clearanceSale' => fn ($query) => $query->active()]);
+        if ($product === null) {
+            return response()->json([
+                'data' => 'custom-error',
+                'title' => translate('Product not found'),
+                'text' => translate('This product is not available in your shop'),
+                'productCounts' => $this->posHoldOrderService->getProductCounts(),
+            ]);
+        }
+        $colorName = $this->colorService->findBy(params: ['code' => $request['color']])->name ?? null;
+        if (isset($colorName)) {
+            $variations['color'] = $colorName;
+        }
+        $variant = $this->posHoldOrderService->makeVariation(
+            input: $request->all(),
+            colorName: $colorName,
+            choiceOptions: json_decode($product['choice_options'])
+        );
+        $digitalVariation = $this->findRequestedDigitalVariation(request: $request, product: $product);
+        if ($digitalVariation !== null) {
+            $variant = $digitalVariation['variant_key'];
+        }
+        if ($this->posHoldOrderService->isVariationMissing(product: $product, variant: $variant)) {
+            return response()->json([
+                'data' => 'custom-error',
+                'title' => translate('Cart'),
+                'text' => translate('This option combination is not available'),
+                'productCounts' => $this->posHoldOrderService->getProductCounts(),
+            ]);
+        }
+        foreach (json_decode($product['choice_options']) as $choice) {
+            $variations[$choice->title] = $request[$choice->name];
+        }
+
+        $price = $product['unit_price'];
+        $discount = getProductPriceByType(product: $product, type: 'discounted_amount', result: 'value', price: $price);
+        if ($variant != null) {
+            $price = $this->posHoldOrderService->getVariationPrice(variation: json_decode($product->retailDetail?->variation ?? '[]'), variant: $variant, productPrice: $product['unit_price']);
+            $discount = getProductPriceByType(product: $product, type: 'discounted_amount', result: 'value', price: $price);
+        }
+        if ($digitalVariation !== null) {
+            $price = $digitalVariation['price'];
+            $discount = getProductPriceByType(product: $product, type: 'discounted_amount', result: 'value', price: $price);
+        }
+
+        $existingLineKey = $this->posHoldOrderService->findCartLineKey(productId: (int) $request['id'], variant: $variant);
+        $quantity = (int) ($existingLineKey === null ? $request['quantity'] : ($request['quantity_in_cart'] ?? $request['quantity']));
+
+        $remainingStock = $this->posHoldOrderService->getRemainingStock(variant: $variant, variation: json_decode($product->retailDetail?->variation ?? '[]'), productQty: $product['current_stock'], quantity: $quantity);
+        if ($product['product_type'] == PosCartService::PRODUCT_TYPE_PHYSICAL && $remainingStock < 0) {
+            $cartItems = $this->getCartSummary(cartId: $cartId);
+
+            return response()->json([
+                'data' => 0,
+                'productCounts' => $this->posHoldOrderService->getProductCounts(),
+                'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+            ]);
+        }
+
+        if ($existingLineKey !== null) {
+            $this->posHoldOrderService->replaceLine(
+                lineKey: $existingLineKey,
+                product: $product,
+                quantity: $quantity,
+                price: $price,
+                discount: $discount,
+                variant: $variant,
+                variations: $variations,
+            );
+            $adjustments = $this->posHoldOrderService->refreshCartAdjustments(cartId: $cartId);
+            $cartItems = $this->getCartSummary(cartId: $cartId);
+
+            return response()->json([
+                'data' => 1,
+                'inCartData' => 1,
+                'productCounts' => $this->posHoldOrderService->getProductCounts(),
+                'requestQuantity' => $quantity,
+                'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+                'adjustmentNotices' => $this->adjustmentNoticeMessages(adjustments: $adjustments),
+            ]);
+        }
+
+        $sessionData = $this->posHoldOrderService->addLine(
+            product: $product,
+            quantity: $quantity,
+            price: $price,
+            discount: $discount,
+            variant: $variant,
+            variations: $variations,
+        );
+        $adjustments = $this->posHoldOrderService->refreshCartAdjustments(cartId: $cartId);
+        $cartItems = $this->getCartSummary(cartId: $cartId);
+
+        return response()->json([
+            'data' => $sessionData,
+            'productCounts' => $this->posHoldOrderService->getProductCounts(),
+            'requestQuantity' => $sessionData['quantity'],
+            'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+            'adjustmentNotices' => $this->adjustmentNoticeMessages(adjustments: $adjustments),
+        ]);
+    }
+
+    public function removeCart(RemoveRequest $request): JsonResponse
+    {
+        $cartId = $this->posHoldOrderService->getCurrentCartId();
+        $this->posHoldOrderService->removeLine(productId: (int) $request['id'], variant: $request['variant']);
+        $adjustments = $this->posHoldOrderService->refreshCartAdjustments(cartId: $cartId);
+        $cartItems = $this->getCartSummary(cartId: $cartId);
+
+        return response()->json([
+            'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+            'productCounts' => $this->posHoldOrderService->getProductCounts(),
+            'adjustmentNotices' => $this->adjustmentNoticeMessages(adjustments: $adjustments),
+        ]);
+    }
+
+    public function clearSessionCartIds(): RedirectResponse
+    {
+        if ($this->posHoldOrderService->clearAllCarts()) {
+            ToastMagic::success(translate('Cart has been cleared'));
+        } else {
+            ToastMagic::warning(translate('Cart is already empty'));
+        }
+
+        return redirect()->route('vendor.retail.pos.index');
+    }
+
+    public function getCartIds(): JsonResponse
+    {
+        $this->posHoldOrderService->normalizeCurrentCart();
+        $cartId = $this->posHoldOrderService->getCurrentCartId();
+        $cartItems = $this->getCartSummary(cartId: $cartId);
+
+        return response()->json([
+            'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+        ]);
+    }
+
+    public function emptyCart(): JsonResponse
+    {
+        $cartId = $this->posHoldOrderService->emptyCurrentCart();
+        $cartItems = $this->getCartSummary(cartId: $cartId);
+
+        return response()->json([
+            'view' => view('vendor-views.pos.partials._cart', compact('cartId', 'cartItems'))->render(),
+        ]);
+    }
+
+    public function changeCart(ResumeRequest $request): RedirectResponse
+    {
+        $this->posHoldOrderService->resumeCart(cartId: $request['cart_id']);
+        ToastMagic::success(translate('Order for :customer resumed', ['customer' => $this->getCartCustomerName(cartId: $request['cart_id'])]));
+
+        return redirect()->route('vendor.retail.pos.index');
+    }
+
+    public function addNewCartId(): RedirectResponse
+    {
+        if ($this->posHoldOrderService->holdCurrentCart()) {
+            ToastMagic::success(translate('This order is now on hold'));
+        } else {
+            ToastMagic::error(translate('Your cart is empty.'));
+        }
+
+        return redirect()->route('vendor.retail.pos.index');
+    }
+}

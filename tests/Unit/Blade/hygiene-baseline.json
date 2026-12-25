@@ -1,0 +1,43 @@
+{
+    "description": "Post-phase-3 Blade hygiene baseline. Counts may only go down.",
+    "allowed_comment_patterns": [],
+    "buckets": {
+        "Modules/AI": {
+            "multi_line_php": 0,
+            "raw_php": 0
+        },
+        "Modules/ApiPlayground": {
+            "multi_line_php": 0,
+            "raw_php": 0
+        },
+        "Modules/Auction": {
+            "multi_line_php": 89,
+            "raw_php": 77
+        },
+        "Modules/Blog": {
+            "multi_line_php": 0,
+            "raw_php": 0
+        },
+        "Modules/Courier": {
+            "multi_line_php": 0,
+            "raw_php": 0
+        },
+        "Modules/TaxModule": {
+            "multi_line_php": 1,
+            "raw_php": 0
+        },
+        "Modules/Wholesale": {
+            "multi_line_php": 8,
+            "raw_php": 1
+        },
+        "resources/themes": {
+            "multi_line_php": 24,
+            "raw_php": 68
+        },
+        "resources/views": {
+            "multi_line_php": 98,
+            "raw_php": 55
+        }
+    },
+    "allowed_translate_request": {}
+}

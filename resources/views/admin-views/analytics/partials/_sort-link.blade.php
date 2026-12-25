@@ -1,0 +1,1 @@
+<a href="{{ $link['url'] }}" class="bo-sort-link {{ $link['active'] ? 'active' : '' }}">{{ $label }}<span class="bo-sort-icon {{ ($link['direction'] ?? null) === \App\Enums\AnalyticsPeriod::SORT_ASC ? 'bo-sort-icon--asc' : '' }}" aria-hidden="true">▼</span></a>

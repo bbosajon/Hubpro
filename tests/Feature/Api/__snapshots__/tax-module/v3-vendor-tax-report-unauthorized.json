@@ -1,0 +1,6 @@
+{
+    "status": 401,
+    "body": {
+        "auth-001": "Your existing session token does not authorize you anymore"
+    }
+}

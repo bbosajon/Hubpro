@@ -1,0 +1,185 @@
+{
+    "name": "laravel/laravel",
+    "type": "project",
+    "description": "The skeleton application for the Laravel framework.",
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": "^8.3",
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-intl": "*",
+        "ext-json": "*",
+        "ext-libxml": "*",
+        "ext-mysqli": "*",
+        "ext-openssl": "*",
+        "ext-zip": "*",
+        "alimrun/laravel-ledger": "dev-main",
+        "aws/aws-sdk-php": "^3.209",
+        "barryvdh/laravel-debugbar": "^3.14",
+        "barryvdh/laravel-dompdf": "^3.0",
+        "devrabiul/laravel-geo-genius": "*",
+        "devrabiul/laravel-toaster-magic": "*",
+        "doctrine/dbal": "^3.2",
+        "ezyang/htmlpurifier": "^4.19",
+        "gregwar/captcha": "^1.1",
+        "guzzlehttp/guzzle": "^7.2",
+        "inertiajs/inertia-laravel": "^3.1",
+        "intervention/image": "^3.11",
+        "iyzico/iyzipay-php": "^2.0",
+        "kreait/firebase-php": "^7.22",
+        "laravel/ai": "^0.7.2",
+        "laravel/framework": "^12.0",
+        "laravel/passport": "^13.0",
+        "laravel/sanctum": "^4.2",
+        "laravel/socialite": "^5.2",
+        "laravel/tinker": "^2.8",
+        "lcobucci/jwt": "^5.2",
+        "league/flysystem-aws-s3-v3": "*",
+        "maatwebsite/excel": "*",
+        "madnest/madzipper": "*",
+        "mercadopago/dx-php": "3.8.0",
+        "milon/barcode": "^12.0",
+        "mpdf/mpdf": "^8.2",
+        "nwidart/laravel-modules": "^12.0",
+        "openai-php/laravel": "^0.11.0",
+        "phonepe/phonepe-pg-php-sdk": "^1.0",
+        "phpoffice/phpspreadsheet": "^1.29",
+        "rap2hpoutre/fast-excel": "^5.3",
+        "razorpay/razorpay": "^2.9",
+        "rennokki/laravel-eloquent-query-cache": "^3.4",
+        "spatie/image-optimizer": "^1.7",
+        "spatie/laravel-sitemap": "^7.1",
+        "stripe/stripe-php": "^13.9",
+        "symfony/translation": "^6.4",
+        "tightenco/ziggy": "*",
+        "twilio/sdk": "^7.14",
+        "xendit/xendit-php": "^4.1"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.9.1",
+        "laravel/boost": "^2.4",
+        "laravel/pint": "^1.0",
+        "laravel/sail": "^1.18",
+        "mockery/mockery": "^1.4.4",
+        "nunomaduro/collision": "^8.0",
+        "phpunit/phpunit": "^11.0",
+        "spatie/laravel-ignition": "^2.0"
+    },
+    "autoload": {
+        "files": [
+            "app/Library/Constant.php",
+            "app/Library/Responses.php",
+            "app/Utils/Helpers.php",
+            "app/Utils/constant.php",
+            "app/Utils/currency.php",
+            "app/Utils/file_path.php",
+            "app/Utils/language.php",
+            "app/Utils/module-helper.php",
+            "app/Utils/business-module-helper.php",
+            "app/Utils/order.php",
+            "app/Utils/product.php",
+            "app/Utils/settings.php",
+            "app/Utils/panel-helpers.php",
+            "app/Utils/theme-helpers.php",
+            "app/Utils/vendor-helpers.php"
+        ],
+        "psr-4": {
+            "App\\": "app/",
+            "Modules\\": "Modules/",
+            "Database\\Factories\\": "database/factories/",
+            "Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/",
+            "Modules\\Courier\\Tests\\": "Modules/Courier/tests/"
+        }
+    },
+    "scripts": {
+        "test:contract": "@php vendor/bin/phpunit --testsuite Contract",
+        "test:fast": "@php vendor/bin/phpunit --testsuite Unit,Contract",
+        "test:security": "@php vendor/bin/phpunit tests/Feature/Security",
+        "check:php-floor": "@composer why-not php 8.3.0",
+        "loadtest:10m": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv DB_DATABASE=6valley_load_test",
+            "@php artisan loadtest:scenario --scale=3 --count=customers=500000 --count=sellers=10000 --count=retail_physical_products=1400000 --count=retail_digital_products=100000 --count=wholesale_products=1000000 --count=retail_orders=1500000 --count=wholesale_orders=1000000 --count=auction_products=200000 --post --force"
+        ],
+        "loadtest:10m:remove": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv DB_DATABASE=6valley_load_test",
+            "@php artisan loadtest:scenario --purge --force",
+            "@php artisan products:backfill-aggregates",
+            "@php artisan products:refresh-portfolio-counts --force",
+            "@php artisan reports:rebuild-daily-summaries --days=730",
+            "@php artisan appcache:clear"
+        ],
+        "test:all": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -d memory_limit=1024M vendor/bin/phpunit --testsuite Unit,Feature,Contract,Courier,ApiPlayground"
+        ],
+        "test:cache-file": [
+            "@php -r \"is_dir('storage/framework/testing/cache') || mkdir('storage/framework/testing/cache', 0755, true); file_put_contents('storage/framework/testing/phpunit.cache-file.xml', preg_replace('#(name=.CACHE_DRIVER. value=.)array(./>)#', '\\${1}file\\${2}<server name=\\'CACHE_FILE_PATH\\' value=\\''.getcwd().'/storage/framework/testing/cache\\'/>', file_get_contents('phpunit.xml')));\"",
+            "@php -d memory_limit=1024M vendor/bin/phpunit --configuration storage/framework/testing/phpunit.cache-file.xml --bootstrap tests/bootstrap.php tests/Feature/Cache"
+        ],
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "post-update-cmd": [
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
+        ],
+        "post-root-package-install": [
+            "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
+        ],
+        "post-create-project-cmd": [
+            "@php artisan key:generate --ansi"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "pestphp/pest-plugin": true,
+            "php-http/discovery": true,
+            "wikimedia/composer-merge-plugin": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "package",
+            "package": [
+                {
+                    "dist": {
+                        "type": "zip",
+                        "url": "https://phonepe.mycloudrepo.io/public/repositories/phonepe-pg-php-sdk/phonepe-pg-php-sdk.zip"
+                    },
+                    "name": "phonepe/phonepe-pg-php-sdk",
+                    "version": "1.0.0",
+                    "autoload": {
+                        "classmap": ["/"]
+                    }
+                }
+            ]
+        }
+    ]
+}

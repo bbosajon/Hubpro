@@ -1,0 +1,15 @@
+{
+    "status": 200,
+    "body": [
+        {
+            "id": "<tax-2>",
+            "name": "XC T40 Newer Active",
+            "tax_rate": 7.5
+        },
+        {
+            "id": "<tax-3>",
+            "name": "XC T40 Older Active",
+            "tax_rate": 2.25
+        }
+    ]
+}
