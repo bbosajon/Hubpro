@@ -705,6 +705,7 @@
                     </div>
                 </div>
                 <div class="col-lg-4 col-xl-3 d-flex flex-column gap-3">
+                    @include('theme-views.product._delivery-location')
                     @if (count($moreProductFromSeller)>0)
                     <div class="card order-1 order-sm-0">
                         <div class="card-body">
