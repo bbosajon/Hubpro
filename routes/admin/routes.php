@@ -1349,3 +1349,11 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['admin', '
         });
     });
 });
+
+Route::group(['prefix' => 'admin/delivery-areas', 'as' => 'admin.delivery-areas.', 'middleware' => ['admin', 'actch:admin_panel', 'module:settings.business']], function () {
+    Route::controller(\App\Http\Controllers\Admin\DeliveryAreaController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('save', 'save')->name('save');
+        Route::post('delete/{id}', 'delete')->name('delete');
+    });
+});

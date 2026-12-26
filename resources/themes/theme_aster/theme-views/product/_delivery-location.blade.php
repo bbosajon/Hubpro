@@ -33,8 +33,18 @@
     function showQuotes() {
         list.textContent = '';
         areas[area.value].quotes.forEach(q => {
-            const item = line(list, '', 'border-top py-2');
-            line(item, q.title, 'fw-bold');
+            const item = document.createElement('label');
+            item.className = 'd-block border-top py-2';
+            list.appendChild(item);
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'delivery_option';
+            radio.value = q.title;
+            radio.className = 'form-check-input me-2';
+            item.appendChild(radio);
+            const title = document.createElement('strong');
+            title.textContent = q.title;
+            item.appendChild(title);
             line(item, 'Delivery fee UGX ' + Number(q.fee).toLocaleString('en-UG') + (q.rush ? ' (rush hour)' : ''));
             line(item, 'Expected ' + q.date, 'small text-muted');
             if (q.note) line(item, q.note, 'small text-muted');
