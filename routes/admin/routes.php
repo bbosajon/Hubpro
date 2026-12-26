@@ -91,6 +91,7 @@ use App\Http\Controllers\Admin\Settings\ThemeController;
 use App\Http\Controllers\Admin\Settings\VendorRegistrationReasonController;
 use App\Http\Controllers\Admin\Settings\VendorRegistrationSettingController;
 use App\Http\Controllers\Admin\Settings\VendorSettingsController;
+use App\Http\Controllers\Admin\Shipping\DeliveryOptionController;
 use App\Http\Controllers\Admin\Shipping\ShippingMethodController;
 use App\Http\Controllers\Admin\Shipping\ShippingTypeController;
 use App\Http\Controllers\Admin\SystemSetup\SystemLoginSetupController;
@@ -1074,6 +1075,15 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['admin', '
                     Route::post('update-shipping-responsibility', 'updateShippingResponsibility')->name('update-shipping-responsibility');
                     Route::post('update-third-party-mode', 'updateThirdPartyDeliveryMode')->name('update-third-party-mode');
                     Route::post('update-vendor-partner-setup', 'updateVendorDeliveryPartnerSetup')->name('update-vendor-partner-setup');
+                });
+            });
+
+            Route::group(['prefix' => 'delivery-option', 'as' => 'delivery-option.'], function () {
+                Route::controller(DeliveryOptionController::class)->group(function () {
+                    Route::post('store', 'store')->name('store');
+                    Route::post('update/{id}', 'update')->name('update');
+                    Route::post('update-status', 'updateStatus')->name('update-status');
+                    Route::delete('delete', 'delete')->name('delete');
                 });
             });
 

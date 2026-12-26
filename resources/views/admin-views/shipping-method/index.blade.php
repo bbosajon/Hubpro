@@ -601,8 +601,282 @@
     @include("layouts.admin.partials.offcanvas._shipping-method")
 
     <span id="order-wise-shipping-method-delete-content" data-sure="{{ translate('Are you sure you want to delete this :item', ['item' => translate('Order wise shipping method')]) }}?" data-text="{{ translate('Once deleted') }}, {{ translate('Removes this shipping option from checkout.') }}" data-confirm="{{ translate('Yes, Delete it') }}" data-cancel="Cancel" aria-hidden="true"></span>
+
+    {{-- ===================== DELIVERY OPTIONS ===================== --}}
+    <div class="card mt-3" id="delivery-options-section">
+        <div class="card-body">
+            <div class="mb-4">
+                <h3 class="text-capitalize">{{ translate('Delivery Options') }}</h3>
+                <p class="mb-0 fs-12">
+                    {{ translate('Define delivery types shown at checkout (e.g. Instant Delivery, Door Delivery). Each option shows the customer an estimated arrival day and time.') }}
+                </p>
+            </div>
+
+            {{-- Add form --}}
+            <div class="card card-sm shadow-2 mb-4">
+                <div class="card-body">
+                    <h4 class="mb-3 text-capitalize">{{ translate('Add Delivery Option') }}</h4>
+                    <form action="{{ route($routeNames['delivery_option_store']) }}" method="post"
+                          class="form-advance-validation non-ajax-form-validate" novalidate>
+                        @csrf
+                        <div class="p-20 bg-section rounded mb-20">
+                            <div class="row g-3">
+                                <div class="col-xl-4 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_name">
+                                            {{ translate('Name') }} <span class="text-danger">*</span>
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Shown to the customer at checkout, e.g. Instant Delivery') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="text" name="do_name" id="do_name" class="form-control" maxlength="100"
+                                               placeholder="{{ translate('e.g. Instant Delivery') }}" required>
+                                    </div>
+                                </div>
+                                <div class="col-xl-4 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_description">
+                                            {{ translate('Description') }}
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Short subtitle shown below the name at checkout') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="text" name="do_description" id="do_description" class="form-control" maxlength="255"
+                                               placeholder="{{ translate('e.g. Same day delivery') }}">
+                                    </div>
+                                </div>
+                                <div class="col-xl-4 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_cost">
+                                            {{ translate('Delivery Fee') }} ({{ getCurrencySymbol(type: 'default') }})
+                                            <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="number" name="do_cost" id="do_cost" class="form-control" min="0" step="0.01"
+                                               placeholder="0.00" required>
+                                    </div>
+                                </div>
+                                <div class="col-xl-3 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_processing_hours">
+                                            {{ translate('Processing Hours') }} <span class="text-danger">*</span>
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Hours needed to prepare the order before it ships') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="number" name="do_processing_hours" id="do_processing_hours" class="form-control"
+                                               min="0" max="720" placeholder="2" value="0" required>
+                                    </div>
+                                </div>
+                                <div class="col-xl-3 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_duration_days">
+                                            {{ translate('Transit Days') }} <span class="text-danger">*</span>
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Calendar days in transit after the order is dispatched') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="number" name="do_duration_days" id="do_duration_days" class="form-control"
+                                               min="0" max="30" placeholder="1" value="1" required>
+                                    </div>
+                                </div>
+                                <div class="col-xl-3 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_cutoff_time">
+                                            {{ translate('Order Cutoff Time') }} <span class="text-danger">*</span>
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Orders placed before this time are processed today; after it, processing starts tomorrow') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="time" name="do_cutoff_time" id="do_cutoff_time" class="form-control"
+                                               value="23:59" required>
+                                    </div>
+                                </div>
+                                <div class="col-xl-3 col-md-6">
+                                    <div class="form-group mb-0">
+                                        <label class="form-label text-capitalize" for="do_sort_order">
+                                            {{ translate('Sort Order') }}
+                                            <span class="tooltip-icon" data-bs-toggle="tooltip" data-bs-placement="right"
+                                                  data-bs-title="{{ translate('Lower numbers appear first at checkout') }}">
+                                                <i class="fi fi-sr-info"></i>
+                                            </span>
+                                        </label>
+                                        <input type="number" name="do_sort_order" id="do_sort_order" class="form-control"
+                                               min="0" placeholder="0" value="0">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-3">
+                            <button type="reset" class="btn btn-secondary px-4 w-120">{{ translate('Reset') }}</button>
+                            <button type="submit" class="btn btn-primary px-4 w-120">
+                                <i class="fi fi-sr-disk"></i> {{ translate('Save') }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            {{-- List --}}
+            <div class="card shadow-2">
+                <div class="card-body">
+                    <h4 class="text-capitalize mb-3">
+                        {{ translate('Delivery Options List') }}
+                        <span class="badge text-dark bg-body-secondary fw-semibold rounded-50">{{ $deliveryOptions->count() }}</span>
+                    </h4>
+                    @if($deliveryOptions->count())
+                        <div class="table-responsive">
+                            <table class="table table-hover table-borderless align-middle">
+                                <thead class="text-capitalize">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>{{ translate('Name') }}</th>
+                                        <th>{{ translate('Description') }}</th>
+                                        <th>{{ translate('Fee') }} ({{ getCurrencySymbol(type: 'default') }})</th>
+                                        <th>{{ translate('Processing Hrs') }}</th>
+                                        <th>{{ translate('Transit Days') }}</th>
+                                        <th>{{ translate('Cutoff Time') }}</th>
+                                        <th class="text-center">{{ translate('Status') }}</th>
+                                        <th class="text-center">{{ translate('Action') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                @foreach($deliveryOptions as $i => $do)
+                                    <tr>
+                                        <th>{{ $i + 1 }}</th>
+                                        <td class="fw-semibold">{{ $do->name }}</td>
+                                        <td class="text-muted fs-12">{{ $do->description ?? '-' }}</td>
+                                        <td>{{ setCurrencySymbol(amount: usdToDefaultCurrency(amount: $do->cost), currencyCode: getCurrencyCode(type: 'default')) }}</td>
+                                        <td>{{ $do->processing_hours }}h</td>
+                                        <td>{{ $do->duration_days }}d</td>
+                                        <td>{{ \Illuminate\Support\Carbon::createFromFormat('H:i:s', $do->cutoff_time)->format('h:i A') }}</td>
+                                        <td class="text-center">
+                                            <label class="switcher mx-auto" for="do-status-{{ $do->id }}">
+                                                <input class="switcher_input do-status-toggle"
+                                                       type="checkbox" id="do-status-{{ $do->id }}"
+                                                       data-id="{{ $do->id }}"
+                                                       data-url="{{ route($routeNames['delivery_option_status']) }}"
+                                                       {{ $do->status ? 'checked' : '' }}>
+                                                <span class="switcher_control"></span>
+                                            </label>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex justify-content-center gap-2">
+                                                <button class="btn btn-outline-info icon-btn"
+                                                        title="{{ translate('Edit') }}"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#do-edit-modal-{{ $do->id }}">
+                                                    <i class="fi fi-sr-pencil"></i>
+                                                </button>
+                                                <form action="{{ route($routeNames['delivery_option_delete']) }}"
+                                                      method="post" onsubmit="return confirm('{{ translate('Delete this delivery option?') }}')">
+                                                    @csrf @method('DELETE')
+                                                    <input type="hidden" name="id" value="{{ $do->id }}">
+                                                    <button class="btn btn-outline-danger icon-btn" type="submit" title="{{ translate('Delete') }}">
+                                                        <i class="fi fi-rr-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    {{-- Edit Modal --}}
+                                    <div class="modal fade" id="do-edit-modal-{{ $do->id }}" tabindex="-1" aria-hidden="true">
+                                        <div class="modal-dialog modal-lg">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title text-capitalize">{{ translate('Edit Delivery Option') }}</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form action="{{ route($routeNames['delivery_option_update'], $do->id) }}"
+                                                      method="post">
+                                                    @csrf
+                                                    <div class="modal-body">
+                                                        <div class="row g-3">
+                                                            <div class="col-md-6">
+                                                                <label class="form-label text-capitalize">{{ translate('Name') }} <span class="text-danger">*</span></label>
+                                                                <input type="text" name="do_name" class="form-control" maxlength="100"
+                                                                       value="{{ $do->name }}" required>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label text-capitalize">{{ translate('Description') }}</label>
+                                                                <input type="text" name="do_description" class="form-control" maxlength="255"
+                                                                       value="{{ $do->description }}">
+                                                            </div>
+                                                            <div class="col-md-4">
+                                                                <label class="form-label text-capitalize">{{ translate('Delivery Fee') }} ({{ getCurrencySymbol(type: 'default') }}) <span class="text-danger">*</span></label>
+                                                                <input type="number" name="do_cost" class="form-control" min="0" step="0.01"
+                                                                       value="{{ usdToDefaultCurrency(amount: $do->cost) }}" required>
+                                                            </div>
+                                                            <div class="col-md-4">
+                                                                <label class="form-label text-capitalize">{{ translate('Processing Hours') }} <span class="text-danger">*</span></label>
+                                                                <input type="number" name="do_processing_hours" class="form-control"
+                                                                       min="0" max="720" value="{{ $do->processing_hours }}" required>
+                                                            </div>
+                                                            <div class="col-md-4">
+                                                                <label class="form-label text-capitalize">{{ translate('Transit Days') }} <span class="text-danger">*</span></label>
+                                                                <input type="number" name="do_duration_days" class="form-control"
+                                                                       min="0" max="30" value="{{ $do->duration_days }}" required>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label text-capitalize">{{ translate('Order Cutoff Time') }} <span class="text-danger">*</span></label>
+                                                                <input type="time" name="do_cutoff_time" class="form-control"
+                                                                       value="{{ \Illuminate\Support\Carbon::createFromFormat('H:i:s', $do->cutoff_time)->format('H:i') }}" required>
+                                                            </div>
+                                                            <div class="col-md-6">
+                                                                <label class="form-label text-capitalize">{{ translate('Sort Order') }}</label>
+                                                                <input type="number" name="do_sort_order" class="form-control"
+                                                                       min="0" value="{{ $do->sort_order }}">
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translate('Cancel') }}</button>
+                                                        <button type="submit" class="btn btn-primary">
+                                                            <i class="fi fi-sr-disk"></i> {{ translate('Update') }}
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @else
+                        @include('layouts.admin.partials._empty-state', ['text' => 'No delivery options added yet', 'image' => 'default'])
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+    {{-- =================== END DELIVERY OPTIONS =================== --}}
 @endsection
 
 @push('script')
     <script src="{{ dynamicAsset(path: 'public/assets/new/back-end/js/shipping-method.js') }}"></script>
+    <script>
+        "use strict";
+        // Status toggle for delivery options (AJAX, no page reload)
+        document.querySelectorAll('.do-status-toggle').forEach(function (el) {
+            el.addEventListener('change', function () {
+                const id  = this.dataset.id;
+                const url = this.dataset.url;
+                const val = this.checked ? 1 : 0;
+                fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                    body: JSON.stringify({ id: id, status: val }),
+                }).catch(() => { this.checked = !this.checked; });
+            });
+        });
+    </script>
 @endpush

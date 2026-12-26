@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Shipping;
 use App\Enums\BusinessModule;
 use App\Enums\DeliveryPartnerSetting;
 use App\Http\Controllers\BaseController;
+use App\Models\DeliveryOption;
 use App\Http\Requests\Admin\Shipping\DeliveryModeUpdateRequest;
 use App\Http\Requests\Admin\Shipping\MethodAddRequest;
 use App\Http\Requests\Admin\Shipping\MethodUpdateRequest;
@@ -87,6 +88,7 @@ class ShippingMethodController extends BaseController
             'context' => self::CONTEXT,
             'responsibilityValue' => $this->businessSettingService->getValueByType(type: self::SHIPPING_RESPONSIBILITY_SETTING_KEY),
             'routeNames' => $this->routeNames(),
+            'deliveryOptions' => DeliveryOption::orderBy('sort_order')->orderBy('id')->get(),
         ]);
     }
 
@@ -256,6 +258,10 @@ class ShippingMethodController extends BaseController
             'category_store' => 'admin.settings.business-settings.category-shipping-cost.store',
             'third_party_mode' => 'admin.settings.business-settings.shipping-method.update-third-party-mode',
             'vendor_partner_setup' => 'admin.settings.business-settings.shipping-method.update-vendor-partner-setup',
+            'delivery_option_store' => 'admin.settings.business-settings.delivery-option.store',
+            'delivery_option_update' => 'admin.settings.business-settings.delivery-option.update',
+            'delivery_option_status' => 'admin.settings.business-settings.delivery-option.update-status',
+            'delivery_option_delete' => 'admin.settings.business-settings.delivery-option.delete',
         ];
     }
 }
