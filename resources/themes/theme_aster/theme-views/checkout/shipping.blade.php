@@ -331,9 +331,7 @@
                                     </div>
                                 @endif
 
-                            @endif
-
-                            @include('theme-views.checkout.partials._delivery-methods')
+                                @include('theme-views.checkout.partials._delivery-methods')
                             @endif
 
                             @if($billing_input_by_customer)
