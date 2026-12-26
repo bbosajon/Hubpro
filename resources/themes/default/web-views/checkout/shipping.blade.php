@@ -155,6 +155,10 @@
                     @endif
                 @endif
 
+                @if($physical_product_view)
+                    @include('web-views.checkout.partials._delivery-methods')
+                @endif
+
                 @if($billing_input_by_customer)
                     @php($sectionNumber++)
 

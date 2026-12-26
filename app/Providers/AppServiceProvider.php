@@ -220,7 +220,12 @@ class AppServiceProvider extends ServiceProvider
 
     protected function registerCartDetailsComposer(): void
     {
-        View::composer(['web-views.cart._cart-details', 'theme-views.cart.cart-details'], CartComposer::class);
+        View::composer([
+            'web-views.cart._cart-details',
+            'theme-views.cart.cart-details',
+            'web-views.checkout.shipping',
+            'theme-views.checkout.shipping',
+        ], CartComposer::class);
     }
 
     protected function registerWishlistPanelComposer(): void

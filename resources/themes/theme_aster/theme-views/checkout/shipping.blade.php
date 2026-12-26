@@ -333,6 +333,9 @@
 
                             @endif
 
+                            @include('theme-views.checkout.partials._delivery-methods')
+                            @endif
+
                             @if($billing_input_by_customer)
                                 <div class="card card-body mt-3 {{ $billing_input_by_customer ? '':'d-none' }}">
                                     <div class="bg-light rounded p-3">
